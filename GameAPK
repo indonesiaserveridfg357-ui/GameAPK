@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COMMAND CENTER: AI Builder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Inter:wght@400;700&display=swap');
+        
+        body { 
+            min-height: 100dvh; 
+            display: flex; 
+            flex-direction: column; 
+            overflow: hidden; 
+            background-color: #1a1c18; /* Deep Jungle Green */
+            color: #d1d5db;
+            font-family: 'Inter', sans-serif;
+        }
+        .army-font { font-family: 'Black Ops One', cursive; letter-spacing: 1px; }
+        #sidebar { width: 280px; background: #242721; border-right: 2px solid #3f453a; }
+        .btn-military { 
+            background: #4b5320; /* Army Green */
+            border-bottom: 4px solid #2d3314;
+            transition: all 0.1s;
+        }
+        .btn-military:active { border-bottom: 0; transform: translateY(2px); }
+        iframe { background: #f3f4f6; border: 4px solid #3f453a; border-radius: 8px; }
+        footer { flex-shrink: 0; background: #1a1c18; padding: 1rem; border-top: 2px solid #3f453a; }
+    </style>
+</head>
+<body>
+
+    <div class="flex flex-1 overflow-hidden">
+        <aside id="sidebar" class="flex flex-col">
+            <div class="p-6">
+                <h1 class="army-font text-2xl text-lime-500 mb-6 uppercase tracking-widest">Command Center</h1>
+                <button onclick="createNewProject()" class="btn-military w-full text-white font-bold py-3 px-4 rounded flex items-center justify-center gap-2">
+                    <i data-lucide="shield-plus"></i> NEW MISSION
+                </button>
+            </div>
+            
+            <div id="project-list" class="flex-1 overflow-y-auto px-4 space-y-2">
+                </div>
+
+            <div class="p-4 border-t border-stone-700 bg-stone-900/50">
+                <button onclick="toggleModal('settings-modal', true)" class="flex items-center gap-3 text-stone-400 hover:text-lime-400 transition w-full">
+                    <i data-lucide="terminal"></i>
+                    <span class="text-xs font-bold uppercase">Config Parameters</span>
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col relative">
+            <header class="h-14 border-b border-stone-700 bg-stone-900 flex items-center justify-between px-6">
+                <div class="flex gap-2">
+                    <div class="w-3 h-3 bg-stone-600 rounded-full animate-pulse"></div>
+                    <span class="text-[10px] text-stone-500 font-mono tracking-tighter">ENCRYPTED CONNECTION : ACTIVE</span>
+                </div>
+
+                <div class="flex bg-stone-800 rounded p-1 border border-stone-700">
+                    <button id="btn-preview" onclick="setView('preview')" class="px-4 py-1 rounded text-xs font-bold bg-lime-800 text-white uppercase">Visual</button>
+                    <button id="btn-code" onclick="setView('code')" class="px-4 py-1 rounded text-xs font-bold text-stone-500 uppercase">Intel (Code)</button>
+                </div>
+
+                <button onclick="downloadCode()" class="bg-stone-800 hover:bg-stone-700 p-2 border border-stone-600 rounded">
+                    <i data-lucide="download-cloud" class="w-4 h-4 text-lime-500"></i>
+                </button>
+            </header>
+
+            <div class="flex-1 p-4 bg-[#1e211b]" id="viewport">
+                <iframe id="preview-frame" class="w-full h-full shadow-2xl"></iframe>
+                <pre id="code-view" class="hidden h-full overflow-auto bg-black p-4 text-lime-500 font-mono text-sm"><code></code></pre>
+                
+                <div id="loading-overlay" class="hidden absolute inset-0 bg-black/80 flex flex-col items-center justify-center z-50">
+                    <div class="w-20 h-20 border-4 border-lime-500/20 border-t-lime-500 rounded-full animate-spin"></div>
+                    <p class="army-font mt-4 text-lime-500 animate-pulse uppercase">Processing Intelligence...</p>
+                </div>
+            </div>
+
+            <footer>
+                <div class="max-w-5xl mx-auto flex gap-3">
+                    <textarea id="user-prompt" rows="1" 
+                        class="flex-1 bg-stone-900 border-2 border-stone-700 rounded-none px-4 py-3 text-lime-400 font-mono focus:outline-none focus:border-lime-700"
+                        placeholder="ENTER OPERATIONAL DIRECTIVES..."></textarea>
+                    <button id="send-btn" onclick="generateWebsite()" class="btn-military px-6 rounded-none text-white font-black">
+                        EXECUTE
+                    </button>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <div id="settings-modal" class="modal bg-black/90 flex hidden fixed inset-0 items-center justify-center z-[100]">
+        <div class="bg-stone-900 border-2 border-lime-900 p-8 w-full max-w-md">
+            <h2 class="army-font text-xl text-lime-500 mb-6 tracking-widest">SYSTEM OVERRIDE</h2>
+            <div class="space-y-4">
+                <input id="setting-url" type="text" placeholder="ENDPOINT URL" class="w-full bg-black border border-stone-700 p-3 text-lime-600 text-xs font-mono">
+                <input id="setting-key" type="password" placeholder="SECURE API KEY" class="w-full bg-black border border-stone-700 p-3 text-lime-600 text-xs font-mono">
+                <input id="setting-model" type="text" placeholder="AI MODEL UNIT" class="w-full bg-black border border-stone-700 p-3 text-lime-600 text-xs font-mono">
+            </div>
+            <div class="mt-8 flex justify-end gap-4 font-bold">
+                <button onclick="toggleModal('settings-modal', false)" class="text-stone-500 uppercase text-xs">Abort</button>
+                <button onclick="saveSettings()" class="bg-lime-800 px-6 py-2 text-white uppercase text-xs">Commit Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SYSTEM_PROMPT = "You are a tactical web architect. Output ONLY raw HTML. No chatter. No markdown. Single file only.";
+        let state = { currentProject: null, projects: [], settings: { url: "https://openrouter.ai/api/v1/chat/completions", key: "", model: "deepseek/deepseek-r1:free" }};
+
+        window.onload = () => {
+            lucide.createIcons();
+            const saved = localStorage.getItem('army_builder_state');
+            if (saved) state = JSON.parse(saved);
+            renderProjectList();
+            document.getElementById('setting-url').value = state.settings.url;
+            document.getElementById('setting-key').value = state.settings.key;
+            document.getElementById('setting-model').value = state.settings.model;
+        };
+
+        function saveState() { localStorage.setItem('army_builder_state', JSON.stringify(state)); }
+
+        function toggleModal(id, show) { document.getElementById(id).classList.toggle('hidden', !show); }
+
+        function renderProjectList() {
+            const list = document.getElementById('project-list');
+            list.innerHTML = state.projects.map(p => `
+                <div onclick="selectProject(${p.id})" class="p-3 border border-stone-800 cursor-pointer ${state.currentProject === p.id ? 'bg-lime-900/30 border-lime-700' : 'bg-stone-900 hover:bg-stone-800'}">
+                    <p class="text-[10px] font-mono text-stone-500">OP-LOG #${p.id.toString().slice(-4)}</p>
+                    <p class="text-xs font-bold text-stone-300 uppercase truncate">${p.name}</p>
+                </div>
+            `).join('');
+        }
+
+        async function generateWebsite() {
+            const promptInput = document.getElementById('user-prompt');
+            const prompt = promptInput.value;
+            if (!prompt || !state.settings.key) return alert("MISSION ABORTED: Missing Data or API Key.");
+
+            if (!state.currentProject) {
+                const id = Date.now();
+                state.projects.unshift({ id, name: prompt.slice(0, 20), html: "", history: [] });
+                state.currentProject = id;
+            }
+
+            const overlay = document.getElementById('loading-overlay');
+            overlay.classList.remove('hidden');
+
+            try {
+                const response = await fetch(state.settings.url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${state.settings.key}` },
+                    body: JSON.stringify({ model: state.settings.model, messages: [{role: "system", content: SYSTEM_PROMPT}, {role: "user", content: prompt}] })
+                });
+
+                const text = await response.text();
+                if (!response.ok) throw new Error(text);
+                
+                const data = JSON.parse(text);
+                const project = state.projects.find(p => p.id === state.currentProject);
+                project.html = data.choices[0].message.content.replace(/```html|```/g, "").trim();
+                
+                saveState();
+                updateEditors();
+            } catch (e) { alert("SYSTEM FAILURE: " + e.message); }
+            finally { overlay.classList.add('hidden'); promptInput.value = ""; }
+        }
+
+        function updateEditors() {
+            const p = state.projects.find(p => p.id === state.currentProject);
+            if (p) {
+                document.getElementById('preview-frame').srcdoc = p.html;
+                document.querySelector('#code-view code').textContent = p.html;
+            }
+        }
+
+        function selectProject(id) { state.currentProject = id; renderProjectList(); updateEditors(); }
+        function saveSettings() {
+            state.settings.url = document.getElementById('setting-url').value;
+            state.settings.key = document.getElementById('setting-key').value;
+            state.settings.model = document.getElementById('setting-model').value;
+            saveState();
+            toggleModal('settings-modal', false);
+        }
+        function setView(v) {
+            document.getElementById('preview-frame').classList.toggle('hidden', v === 'code');
+            document.getElementById('code-view').classList.toggle('hidden', v === 'preview');
+        }
+        function downloadCode() {
+            const p = state.projects.find(p => p.id === state.currentProject);
+            const blob = new Blob([p.html], { type: 'text/html' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = "tactical_deploy.html";
+            a.click();
+        }
+    </script>
+</body>
+</html>
